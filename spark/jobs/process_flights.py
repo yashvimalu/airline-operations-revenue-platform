@@ -89,12 +89,6 @@ def main(config_path: str, contract_path: str):
     contract = load_contract(contract_path)
 
 
-    source_path = (
-        PROJECT_ROOT
-        / config["storage"]["raw_path"]
-        / "flights.csv"
-    )
-
     raw_file_path = resolve_storage_path(
         config["storage"]["raw_path"].rstrip("/")
         + "/flights/flights.csv"
