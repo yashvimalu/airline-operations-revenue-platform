@@ -1,0 +1,93 @@
+version: "1.0.0"
+
+project:
+  project_id: "${GCP_PROJECT_ID}"
+  region: asia-south1
+
+security:
+  allow_service_account_keys: false
+  allow_primitive_roles: false
+  dry_run: true
+
+service_accounts:
+
+  dataproc:
+    account_id: airline-dataproc-sa
+    display_name: Airline Dataproc Service Account
+    description: Executes airline Spark processing jobs
+    enabled: true
+
+    project_roles:
+      - roles/dataproc.worker
+
+  bigquery:
+    account_id: airline-bigquery-sa
+    display_name: Airline BigQuery Service Account
+    description: Manages warehouse loading and transformations
+    enabled: true
+
+    project_roles:
+      - roles/bigquery.jobUser
+
+  composer:
+    account_id: airline-composer-sa
+    display_name: Airline Composer Service Account
+    description: Orchestrates airline data pipelines
+    enabled: false
+
+    project_roles:
+      - roles/composer.worker
+
+storage:
+
+  buckets:
+
+    raw:
+      name: "${GCP_PROJECT_ID}-airline-raw"
+
+      bindings:
+        - service_account: dataproc
+          role: roles/storage.objectViewer
+
+    curated:
+      name: "${GCP_PROJECT_ID}-airline-curated"
+
+      bindings:
+        - service_account: dataproc
+          role: roles/storage.objectUser
+
+        - service_account: bigquery
+          role: roles/storage.objectViewer
+
+    quarantine:
+      name: "${GCP_PROJECT_ID}-airline-quarantine"
+
+      bindings:
+        - service_account: dataproc
+          role: roles/storage.objectUser
+
+    artifacts:
+      name: "${GCP_PROJECT_ID}-airline-artifacts"
+
+      bindings:
+        - service_account: dataproc
+          role: roles/storage.objectViewer
+
+bigquery:
+
+  datasets:
+
+    airline_staging:
+      bindings:
+        - service_account: bigquery
+          role: roles/bigquery.dataEditor
+
+    airline_warehouse:
+      bindings:
+        - service_account: bigquery
+          role: roles/bigquery.dataEditor
+
+    airline_analytics:
+      bindings:
+        - service_account: bigquery
+          role: roles/bigquery.dataEditor
