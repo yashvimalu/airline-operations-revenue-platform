@@ -5,6 +5,7 @@ __pycache__/
 .idea/
 .vscode/
 .env
+.env.local
 *.log
 
 data/raw/*
@@ -31,6 +32,7 @@ htmlcov/
 .terraform/
 *.tfplan
 *.json.key
+crash.log
 
 # Operating system files
 .DS_Store

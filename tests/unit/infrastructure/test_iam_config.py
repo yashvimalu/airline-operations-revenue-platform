@@ -204,3 +204,20 @@ def test_invalid_dataset_role(valid_config):
         match="Unsupported IAM role",
     ):
         validate_iam_config(valid_config)
+
+@pytest.mark.parametrize(
+    "field",
+    ["display_name", "description"],
+)
+def test_missing_service_account_metadata(
+    valid_config,
+    field,
+):
+
+    del valid_config["service_accounts"]["bigquery"][field]
+
+    with pytest.raises(
+        IAMConfigurationError,
+        match=f"Invalid {field}",
+    ):
+        validate_iam_config(valid_config)        

@@ -253,6 +253,15 @@ def validate_service_accounts(config: dict) -> None:
 
         account_ids.add(account_id)
 
+        for field in ("display_name", "description"):
+
+            value = account.get(field)
+
+            if not isinstance(value, str) or not value.strip():
+                raise IAMConfigurationError(
+                    f"Invalid {field} for service account {alias}"
+                )
+
         if not isinstance(account.get("enabled"), bool):
             raise IAMConfigurationError(
                 f"Invalid enabled flag for {alias}"
