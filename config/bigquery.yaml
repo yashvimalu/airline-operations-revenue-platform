@@ -1,0 +1,48 @@
+version: "1.0.0"
+
+project:
+  project_id: "${GCP_PROJECT_ID}"
+  location: asia-south1
+
+environment: dev
+
+security:
+  dry_run: true
+
+datasets:
+
+  airline_staging:
+    description: External tables for curated airline data
+    layer: staging
+    enabled: true
+    default_table_expiration_days: null
+
+    labels:
+      environment: dev
+      domain: airline
+      layer: staging
+      managed_by: platform
+
+  airline_warehouse:
+    description: Airline dimensional data warehouse
+    layer: warehouse
+    enabled: true
+    default_table_expiration_days: null
+
+    labels:
+      environment: dev
+      domain: airline
+      layer: warehouse
+      managed_by: platform
+
+  airline_analytics:
+    description: Business-ready airline analytical datasets
+    layer: analytics
+    enabled: true
+    default_table_expiration_days: null
+
+    labels:
+      environment: dev
+      domain: airline
+      layer: analytics
+      managed_by: platform
