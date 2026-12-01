@@ -1,0 +1,43 @@
+version: "1.0.0"
+
+project:
+  project_id: "${GCP_PROJECT_ID}"
+  location: asia-south1
+
+security:
+  dry_run: true
+
+external_tables:
+
+  ext_flights:
+
+    enabled: true
+
+    dataset: airline_staging
+
+    description: Validated and enriched flight operations
+
+    source:
+      format: PARQUET
+
+      bucket: "${GCP_PROJECT_ID}-airline-curated"
+
+      path: flights
+
+      file_pattern: "*.parquet"
+
+    hive_partitioning:
+
+      enabled: true
+
+      mode: CUSTOM
+
+      require_partition_filter: true
+
+      columns:
+
+        - name: flight_year
+          type: INT64
+
+        - name: flight_month
+          type: INT64
