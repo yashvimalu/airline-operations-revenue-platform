@@ -39,3 +39,7 @@ crash.log
 Thumbs.db
 
 data/checkpoints/
+
+# Local analytical database
+*.duckdb
+*.duckdb.wal
