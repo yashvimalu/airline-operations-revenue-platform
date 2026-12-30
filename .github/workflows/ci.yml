@@ -61,9 +61,10 @@ jobs:
           expected_tasks = {
               "generate_flight_data",
               "load_staging",
+              "validate_flight_data",
               "build_warehouse",
+              "reconcile_warehouse",
           }
-
           actual_tasks = {task.task_id for task in dag.tasks}
 
           assert actual_tasks == expected_tasks, (
