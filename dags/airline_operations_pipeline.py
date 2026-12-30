@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 
 import duckdb
-
+from warehouse.local.reconciliation import reconcile_warehouse
 from airflow.sdk import dag, task
 
 
@@ -162,65 +162,20 @@ def airline_operations_pipeline():
         return "Warehouse and analytics tables created successfully"
 
     @task
-    def reconcile_warehouse():
-        from warehouse.local.connection import (
-            DEFAULT_DATABASE,
-            get_connection,
-        )
+    def reconcile_warehouse_task():
+        result = reconcile_warehouse()
 
-        connection = get_connection(DEFAULT_DATABASE)
+        if result["reconciliation_status"] != "PASS":
+            raise ValueError(f"Warehouse reconciliation failed: {result}")
 
-        try:
-            staging_count = connection.execute("""
-                SELECT COUNT(*)
-                FROM airline_staging.flights
-            """).fetchone()[0]
-
-            warehouse_count = connection.execute("""
-                SELECT COUNT(*)
-                FROM airline_warehouse.flights
-            """).fetchone()[0]
-
-            duplicate_count = connection.execute("""
-                SELECT COUNT(*)
-                FROM (
-                    SELECT flight_id
-                    FROM airline_warehouse.flights
-                    GROUP BY flight_id
-                    HAVING COUNT(*) > 1
-                )
-            """).fetchone()[0]
-
-            result = {
-                "staging_count": staging_count,
-                "warehouse_count": warehouse_count,
-                "duplicate_count": duplicate_count,
-            }
-
-            print(f"Warehouse reconciliation: {result}")
-
-            if staging_count != warehouse_count:
-                raise ValueError(
-                    f"Staging and warehouse counts differ: {result}"
-                )
-
-            if duplicate_count > 0:
-                raise ValueError(
-                    f"Duplicate flight IDs found in warehouse: {result}"
-                )
-
-            return result
-
-        finally:
-            connection.close()
-
+        return result
 
     generated = generate_flight_data()
     loaded = load_staging()
     validated = validate_flight_data()
     analytics = build_warehouse()
     quality_report = generate_data_quality_report()
-    reconciled = reconcile_warehouse()
+    reconciled = reconcile_warehouse_task()
 
     generated >> loaded >> validated >> analytics
     analytics >> quality_report >> reconciled
