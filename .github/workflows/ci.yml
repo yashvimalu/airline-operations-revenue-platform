@@ -55,7 +55,7 @@ jobs:
               f"DAG import errors: {dag_bag.import_errors}"
           )
 
-          dag = dag_bag.get_dag("airline_operations_pipeline")
+          dag = dag_bag.dags.get("airline_operations_pipeline")
           assert dag is not None, "Airline DAG was not discovered"
 
           expected_tasks = {
