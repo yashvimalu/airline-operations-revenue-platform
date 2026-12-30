@@ -161,7 +161,15 @@ def add_route_distance(
         enriched
         .withColumn(
             "route_distance_km",
-            F.round(distance, 2),
+            F.when(
+                F.col("_origin_lat").isNull()
+                | F.col("_origin_lon").isNull()
+                | F.col("_destination_lat").isNull()
+                | F.col("_destination_lon").isNull(),
+                F.lit(None).cast("double"),
+            ).otherwise(
+                F.round(distance, 2)
+            ),
         )
         .drop(
             "_origin_code",
@@ -172,7 +180,6 @@ def add_route_distance(
             "_destination_lon",
         )
     )
-
 
 def transform_flights(
     flights: DataFrame,

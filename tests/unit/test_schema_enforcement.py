@@ -9,7 +9,7 @@ from pyspark.sql.types import (
     IntegerType,
     TimestampType,
 )
-
+from spark.utils.schema_loader import load_flight_schema
 from spark.utils.schema_loader import (
     build_spark_schema,
     parse_spark_type,

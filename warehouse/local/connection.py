@@ -2,9 +2,13 @@ from pathlib import Path
 
 import duckdb
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_DATABASE = Path(
-    "data/warehouse/airline.duckdb"
+DEFAULT_DATABASE = (
+    PROJECT_ROOT
+    / "data"
+    / "warehouse"
+    / "airline.duckdb"
 )
 
 

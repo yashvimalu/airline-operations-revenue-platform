@@ -43,3 +43,10 @@ data/checkpoints/
 # Local analytical database
 *.duckdb
 *.duckdb.wal
+
+# Local DuckDB warehouse
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
+
+# Generated Parquet fixtures
+data/fixtures/demo_flights/**/*.parquet
