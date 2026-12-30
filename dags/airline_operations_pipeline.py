@@ -161,7 +161,7 @@ def airline_operations_pipeline():
 
         return "Warehouse and analytics tables created successfully"
 
-    @task
+    @task(task_id="reconcile_warehouse")
     def reconcile_warehouse_task():
         result = reconcile_warehouse()
 
