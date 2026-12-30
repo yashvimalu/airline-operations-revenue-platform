@@ -7,7 +7,7 @@ from generators.flight_generator import (
     calculate_distance,
     generate_flights,
     load_airports,
-    write_csv,
+    write_csv, 
 )
 
 
@@ -224,3 +224,62 @@ def test_write_csv(tmp_path, generated_flights):
     assert reader.fieldnames == FLIGHT_FIELDS
     assert len(rows) == 100
     assert rows[0]["flight_id"] == generated_flights[0]["flight_id"]
+
+
+def test_load_airports_excludes_blank_iata_codes(tmp_path):
+    path = tmp_path / "airports.csv"
+
+    path.write_text(
+        "iata_code,latitude_deg,longitude_deg\n"
+        "BOM,19.0896,72.8656\n"
+        ",40.070985,-74.933689\n"
+        "DEL,28.5562,77.1000\n",
+        encoding="utf-8",
+    )
+
+    airports = load_airports(path)
+
+    assert len(airports) == 2
+    assert {a["iata_code"] for a in airports} == {"BOM", "DEL"}
+
+
+def test_load_airports_rejects_invalid_iata_code(tmp_path):
+    path = tmp_path / "airports.csv"
+
+    path.write_text(
+        "iata_code,latitude_deg,longitude_deg\n"
+        "MUMBAI,19.0896,72.8656\n"
+        "DEL,28.5562,77.1000\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Invalid IATA code"):
+        load_airports(path)
+
+
+def test_load_airports_rejects_duplicate_iata_codes(tmp_path):
+    path = tmp_path / "airports.csv"
+
+    path.write_text(
+        "iata_code,latitude_deg,longitude_deg\n"
+        "BOM,19.0896,72.8656\n"
+        "BOM,19.1000,72.9000\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Duplicate IATA code"):
+        load_airports(path)
+
+
+def test_load_airports_rejects_invalid_coordinates(tmp_path):
+    path = tmp_path / "airports.csv"
+
+    path.write_text(
+        "iata_code,latitude_deg,longitude_deg\n"
+        "BOM,95,72.8656\n"
+        "DEL,28.5562,77.1000\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="out of range"):
+        load_airports(path)

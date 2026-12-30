@@ -38,17 +38,73 @@ AIRCRAFT = {
 
 
 def load_airports(file_path):
-    """Read real airport reference data."""
-    airports = []
+    """Load airports with valid IATA codes and geographic coordinates."""
+    import re
 
-    with open(file_path, newline="", encoding="utf-8") as file:
+    airports = []
+    seen_codes = set()
+
+    with open(
+        file_path,
+        newline="",
+        encoding="utf-8-sig",
+    ) as file:
         reader = csv.DictReader(file)
 
-        for row in reader:
+        required_columns = {
+            "iata_code",
+            "latitude_deg",
+            "longitude_deg",
+        }
+
+        missing = required_columns - set(reader.fieldnames or [])
+
+        if missing:
+            raise ValueError(
+                f"Airport reference missing columns: {sorted(missing)}"
+            )
+
+        for row_number, row in enumerate(reader, start=2):
+            code = (row.get("iata_code") or "").strip().upper()
+
+            # Airports without IATA codes cannot be used in flight routes.
+            if not code:
+                continue
+
+            if not re.fullmatch(r"[A-Z]{3}", code):
+                raise ValueError(
+                    f"Invalid IATA code at row {row_number}: {code}"
+                )
+
+            try:
+                latitude = float(row["latitude_deg"])
+                longitude = float(row["longitude_deg"])
+            except (TypeError, ValueError):
+                raise ValueError(
+                    f"Invalid coordinates for airport {code}"
+                )
+
+            if not (
+                math.isfinite(latitude)
+                and math.isfinite(longitude)
+                and -90 <= latitude <= 90
+                and -180 <= longitude <= 180
+            ):
+                raise ValueError(
+                    f"Coordinates out of range for airport {code}"
+                )
+
+            if code in seen_codes:
+                raise ValueError(
+                    f"Duplicate IATA code: {code}"
+                )
+
+            seen_codes.add(code)
+
             airports.append({
-                "iata_code": row["iata_code"],
-                "latitude": float(row["latitude_deg"]),
-                "longitude": float(row["longitude_deg"]),
+                "iata_code": code,
+                "latitude": latitude,
+                "longitude": longitude,
             })
 
     if len(airports) < 2:

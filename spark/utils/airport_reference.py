@@ -35,9 +35,14 @@ def load_airport_reference(
         F.col("longitude_deg").cast("double").alias("longitude"),
     )
 
+    # Exclude airports without IATA codes.
+    airports = airports.filter(
+        F.col("iata_code").isNotNull()
+        & (F.col("iata_code") != "")
+    )
+
     invalid = airports.filter(
-        F.col("iata_code").isNull()
-        | ~F.col("iata_code").rlike("^[A-Z]{3}$")
+        ~F.col("iata_code").rlike("^[A-Z]{3}$")
         | F.col("latitude").isNull()
         | F.col("longitude").isNull()
         | ~F.col("latitude").between(-90, 90)
