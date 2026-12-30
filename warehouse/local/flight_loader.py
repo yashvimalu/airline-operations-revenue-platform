@@ -4,6 +4,7 @@ from pathlib import Path
 from warehouse.local.connection import (
     get_connection,
     initialize_schemas,
+    DEFAULT_DATABASE,
 )
 
 
@@ -13,7 +14,7 @@ DEFAULT_SOURCE = PROJECT_ROOT / "data" / "fixtures" / "demo_flights"
 
 def load_flights(
     source_path: str | Path = DEFAULT_SOURCE,
-    database_path: str | Path = "data/warehouse/airline.duckdb",
+    database_path: str | Path = DEFAULT_DATABASE,
 ) -> int:
     source = Path(source_path).resolve()
 

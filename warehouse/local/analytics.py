@@ -2,10 +2,11 @@
 from warehouse.local.connection import (
     get_connection,
     initialize_schemas,
+    DEFAULT_DATABASE,
 )
 
 
-def build_analytics(database_path="data/warehouse/airline.duckdb"):
+def build_analytics(database_path=DEFAULT_DATABASE) -> None:
     connection = get_connection(database_path)
 
     try:
