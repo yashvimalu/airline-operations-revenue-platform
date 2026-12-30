@@ -64,7 +64,7 @@ jobs:
               "validate_flight_data",
               "build_warehouse",
               "reconcile_warehouse",
-              "generate_data_quality_report",
+              "generate_data_quality_report"
           }
           actual_tasks = {task.task_id for task in dag.tasks}
 
