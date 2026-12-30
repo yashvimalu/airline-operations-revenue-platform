@@ -74,6 +74,13 @@ jobs:
           print(f"Tasks discovered: {sorted(actual_tasks)}")
           PY
 
+      - name: Run Airflow DAG tests
+        env:
+          AIRFLOW_HOME: ${{ runner.temp }}/airflow
+          AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+        run: |
+          python -m pytest tests/airflow -v
+          
       - name: Run unit tests
         env:
           PYSPARK_PYTHON: python
