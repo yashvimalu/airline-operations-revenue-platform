@@ -29,6 +29,7 @@ def test_airline_dag_contains_expected_tasks():
         "validate_flight_data",
         "build_warehouse",
         "reconcile_warehouse",
+        "generate_data_quality_report",
     }
 
     assert {task.task_id for task in dag.tasks} == expected_tasks

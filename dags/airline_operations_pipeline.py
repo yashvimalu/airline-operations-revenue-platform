@@ -139,6 +139,20 @@ def airline_operations_pipeline():
         finally:
             connection.close()
 
+
+    @task
+    def generate_data_quality_report():
+        from warehouse.local.data_quality import run_data_quality_checks
+
+        results = run_data_quality_checks()
+
+        if results["quality_status"] != "PASS":
+            raise ValueError(
+                f"Data quality report failed: {results}"
+            )
+
+        return results
+
     @task
     def build_warehouse():
         from warehouse.local.analytics import build_analytics
@@ -200,13 +214,17 @@ def airline_operations_pipeline():
         finally:
             connection.close()
 
+
     generated = generate_flight_data()
     loaded = load_staging()
     validated = validate_flight_data()
     analytics = build_warehouse()
+    quality_report = generate_data_quality_report()
     reconciled = reconcile_warehouse()
 
-    generated >> loaded >> validated >> analytics >> reconciled
+    generated >> loaded >> validated >> analytics
+    analytics >> quality_report >> reconciled
+
 
 
 airline_operations_pipeline()
