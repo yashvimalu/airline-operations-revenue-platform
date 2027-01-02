@@ -96,5 +96,6 @@ jobs:
       - name: Run integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
+          PYSPARK_SUBMIT_ARGS: "--driver-memory 3g pyspark-shell"
         run: |
           pytest tests/integration -v

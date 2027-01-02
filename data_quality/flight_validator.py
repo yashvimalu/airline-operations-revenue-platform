@@ -29,6 +29,7 @@ def _add_error(df, condition, error_code):
     )
 
 
+
 def validate_flights(
     df: DataFrame,
     contract: dict,
@@ -37,19 +38,10 @@ def validate_flights(
 
     rules = load_validation_rules(contract)
 
-    required_columns = set(
-        rules.get("not_null", [])
-    )
-
-    required_columns.update(
-        rules.get("allowed_values", {}).keys()
-    )
-    required_columns.update(
-        rules.get("regex", {}).keys()
-    )
-    required_columns.update(
-        rules.get("numeric_constraints", {}).keys()
-    )
+    required_columns = set(rules.get("not_null", []))
+    required_columns.update(rules.get("allowed_values", {}).keys())
+    required_columns.update(rules.get("regex", {}).keys())
+    required_columns.update(rules.get("numeric_constraints", {}).keys())
 
     required_columns.update({
         "origin_airport",
@@ -68,141 +60,121 @@ def validate_flights(
             f"Missing validation columns: {sorted(missing)}"
         )
 
-    # Preserve AIR-16 conversion errors.
+    # Preserve schema conversion errors.
     if "_type_errors" in df.columns:
-        df = df.withColumn(
-            "_validation_errors",
-            F.coalesce(
-                F.col("_type_errors"),
-                F.expr("cast(array() as array<string>)"),
-            ),
+        initial_errors = F.coalesce(
+            F.col("_type_errors"),
+            F.expr("cast(array() as array<string>)"),
         )
     else:
-        df = df.withColumn(
-            "_validation_errors",
-            F.expr("cast(array() as array<string>)"),
+        initial_errors = F.expr(
+            "cast(array() as array<string>)"
+        )
+
+    # Build each validation expression independently.
+    error_expressions = []
+
+    def add_error(condition, error_code):
+        error_expressions.append(
+            F.when(
+                condition,
+                F.lit(error_code),
+            ).otherwise(F.lit(None).cast("string"))
         )
 
     # 1. Required fields
     for column in rules.get("not_null", []):
-        invalid = F.col(column).isNull()
-
-        df = _add_error(
-            df,
-            invalid,
+        add_error(
+            F.col(column).isNull(),
             f"NULL_VALUE:{column}",
         )
 
     # 2. Allowed values
-    for column, values in rules.get(
-        "allowed_values", {}
-    ).items():
-        invalid = (
+    for column, values in rules.get("allowed_values", {}).items():
+        add_error(
             F.col(column).isNotNull()
-            & ~F.col(column).isin(values)
-        )
-
-        df = _add_error(
-            df,
-            invalid,
+            & ~F.col(column).isin(values),
             f"INVALID_VALUE:{column}",
         )
 
     # 3. Regex rules
-    for column, pattern in rules.get(
-        "regex", {}
-    ).items():
-        invalid = (
+    for column, pattern in rules.get("regex", {}).items():
+        add_error(
             F.col(column).isNotNull()
-            & ~F.col(column).rlike(pattern)
-        )
-
-        df = _add_error(
-            df,
-            invalid,
+            & ~F.col(column).rlike(pattern),
             f"INVALID_FORMAT:{column}",
         )
 
     # 4. Numeric constraints
-    for column, constraints in rules.get(
-        "numeric_constraints", {}
-    ).items():
+    for column, constraints in rules.get("numeric_constraints", {}).items():
         if "min_exclusive" in constraints:
-            invalid = (
+            add_error(
                 F.col(column).isNotNull()
                 & (
                     F.col(column)
                     <= F.lit(constraints["min_exclusive"])
-                )
-            )
-
-            df = _add_error(
-                df,
-                invalid,
+                ),
                 f"MIN_EXCLUSIVE:{column}",
             )
 
     # 5. Cross-field: different airports
-    df = _add_error(
-        df,
-        (
-            F.col("origin_airport").isNotNull()
-            & F.col("destination_airport").isNotNull()
-            & (
-                F.col("origin_airport")
-                == F.col("destination_airport")
-            )
+    add_error(
+        F.col("origin_airport").isNotNull()
+        & F.col("destination_airport").isNotNull()
+        & (
+            F.col("origin_airport")
+            == F.col("destination_airport")
         ),
         "SAME_ORIGIN_DESTINATION",
     )
 
     # 6. Scheduled arrival after departure
-    df = _add_error(
-        df,
-        (
-            F.col("scheduled_departure").isNotNull()
-            & F.col("scheduled_arrival").isNotNull()
-            & (
-                F.col("scheduled_arrival")
-                <= F.col("scheduled_departure")
-            )
+    add_error(
+        F.col("scheduled_departure").isNotNull()
+        & F.col("scheduled_arrival").isNotNull()
+        & (
+            F.col("scheduled_arrival")
+            <= F.col("scheduled_departure")
         ),
         "INVALID_SCHEDULED_TIME_ORDER",
     )
 
     # 7. Cancelled flights cannot have actual times
-    cancelled_invalid = (
+    add_error(
         (F.col("flight_status") == "CANCELLED")
         & (
             F.col("actual_departure").isNotNull()
             | F.col("actual_arrival").isNotNull()
-        )
-    )
-
-    df = _add_error(
-        df,
-        cancelled_invalid,
+        ),
         "CANCELLED_HAS_ACTUAL_TIMES",
     )
 
     # 8. Completed flights require actual times
-    completed_invalid = (
+    add_error(
         (F.col("flight_status") == "COMPLETED")
         & (
             F.col("actual_departure").isNull()
             | F.col("actual_arrival").isNull()
-        )
-    )
-
-    df = _add_error(
-        df,
-        completed_invalid,
+        ),
         "COMPLETED_MISSING_ACTUAL_TIMES",
     )
 
-    return df.withColumn(
-        "is_valid",
-        F.size(F.col("_validation_errors")) == 0,
+    # Combine all errors in one expression.
+    new_errors = F.filter(
+        F.array(*error_expressions),
+        lambda error: error.isNotNull(),
+    )
+
+    return (
+        df
+        .withColumn(
+            "_validation_errors",
+            F.concat(initial_errors, new_errors),
+        )
+        .withColumn(
+            "is_valid",
+            F.size(F.col("_validation_errors")) == 0,
+        )
     )
 
 
