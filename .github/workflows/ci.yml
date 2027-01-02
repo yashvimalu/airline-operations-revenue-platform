@@ -89,3 +89,7 @@ jobs:
           PYSPARK_DRIVER_PYTHON: python
         run: |
           python -m pytest tests/unit -v --cov --cov-report=term-missing
+      
+      - name: Run integration tests
+        run: |
+          pytest tests/integration -v)
