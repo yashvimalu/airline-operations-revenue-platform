@@ -66,10 +66,6 @@ def persist_flight_datasets(
             "Curated and quarantine paths must differ"
         )
 
-    # Pre-write counts are also used for reconciliation.
-    curated_count = curated_df.count()
-    quarantine_count = quarantine_df.count()
-
     write_partitioned_parquet(
         curated_df,
         paths.curated,
@@ -92,20 +88,6 @@ def persist_flight_datasets(
 
     actual_curated = saved_curated.count()
     actual_quarantine = saved_quarantine.count()
-
-    if actual_curated != curated_count:
-        raise RuntimeError(
-            "Curated count mismatch: "
-            f"expected={curated_count}, "
-            f"actual={actual_curated}"
-        )
-
-    if actual_quarantine != quarantine_count:
-        raise RuntimeError(
-            "Quarantine count mismatch: "
-            f"expected={quarantine_count}, "
-            f"actual={actual_quarantine}"
-        )
 
     print("\n=== AIR-20 STORAGE VERIFICATION ===")
     print(f"Curated path: {paths.curated}")

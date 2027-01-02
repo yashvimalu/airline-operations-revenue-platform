@@ -11,6 +11,8 @@ jobs:
   unit-tests:
     name: Python Unit Tests
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
 
     steps:
       - name: Checkout repository
@@ -85,7 +87,15 @@ jobs:
           
       - name: Run unit tests
         env:
+          PYTHONPATH: ${{ github.workspace }}
           PYSPARK_PYTHON: python
           PYSPARK_DRIVER_PYTHON: python
         run: |
           python -m pytest tests/unit -v --cov --cov-report=term-missing
+      
+      - name: Run integration tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          PYSPARK_SUBMIT_ARGS: "--driver-memory 3g pyspark-shell"
+        run: |
+          pytest tests/integration -v
